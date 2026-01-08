@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html ng-app="userApp">
+<head>
+    <title>User Management</title>
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <style>
+        table, th, td { border: 1px solid black; border-collapse: collapse; }
+        th, td { padding: 5px; }
+    </style>
+</head>
+<body ng-controller="UserController">
+
+<h1>User Management</h1>
+
+<form ng-submit="addUser()">
+    <input type="text" ng-model="newUser.username" placeholder="Username" required>
+    <input type="email" ng-model="newUser.email" placeholder="Email" required>
+    <input type="text" ng-model="newUser.first_name" placeholder="First Name">
+    <input type="text" ng-model="newUser.last_name" placeholder="Last Name">
+    <button type="submit">Add</button>
+</form>
+
+<table>
+    <tr>
+        <th>ID</th><th>Username</th><th>Email</th>
+        <th>First</th><th>Last</th><th>Active</th><th>Actions</th>
+    </tr>
+    <tr ng-repeat="u in users">
+        <td>{{u.id}}</td>
+        <td><input ng-model="u.username" ng-show="u.editing"><span ng-hide="u.editing">{{u.username}}</span></td>
+        <td><input ng-model="u.email" ng-show="u.editing"><span ng-hide="u.editing">{{u.email}}</span></td>
+        <td><input ng-model="u.first_name" ng-show="u.editing"><span ng-hide="u.editing">{{u.first_name}}</span></td>
+        <td><input ng-model="u.last_name" ng-show="u.editing"><span ng-hide="u.editing">{{u.last_name}}</span></td>
+        <td>{{u.is_active}}</td>
+        <td>
+            <button ng-click="edit(u)" ng-hide="u.editing">Edit</button>
+            <button ng-click="save(u)" ng-show="u.editing">Save</button>
+            <button ng-click="cancel(u)" ng-show="u.editing">Cancel</button>
+            <button ng-click="remove(u)">Delete</button>
+        </td>
+    </tr>
+</table>
+
+<script>
+angular.module('userApp', [])
+.controller('UserController', function($scope, $http) {
+
+    const API = 'http://localhost:8000/api/users/';
+
+    $scope.users = [];
+    $scope.newUser = {};
+
+    $scope.load = function(){
+        $http.get(API).then(r => $scope.users = r.data);
+    };
+
+    $scope.addUser = function(){
+        $http.post(API, $scope.newUser).then(r => {
+            $scope.users.push(r.data);
+            $scope.newUser = {};
+        });
+    };
+
+    $scope.edit = function(u){
+        u._backup = angular.copy(u);
+        u.editing = true;
+    };
+
+    $scope.save = function(u){
+        let payload = {
+            username: u.username,
+            email: u.email,
+            first_name: u.first_name,
+            last_name: u.last_name,
+            is_active: u.is_active
+        };
+        $http.put(API + u.id + '/', payload).then(() => u.editing = false);
+    };
+
+    $scope.cancel = function(u){
+        angular.copy(u._backup, u);
+        u.editing = false;
+    };
+
+    $scope.remove = function(u){
+        $http.delete(API + u.id + '/').then(() => {
+            $scope.users.splice($scope.users.indexOf(u), 1);
+        });
+    };
+
+    $scope.load();
+});
+</script>
+
+</body>
+</html>
